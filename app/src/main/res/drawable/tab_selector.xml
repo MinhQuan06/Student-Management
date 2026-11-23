@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- TRẠNG THÁI ĐƯỢC CHỌN: Hiện cái khung màu trắng vừa tạo ở Bước 1 -->
+    <item android:drawable="@drawable/bg_nav_selected" android:state_selected="true" />
+
+    <!-- TRẠNG THÁI BÌNH THƯỜNG: Để trong suốt để lộ nền cam của cả thanh -->
+    <item android:drawable="@android:color/transparent" />
+</selector>

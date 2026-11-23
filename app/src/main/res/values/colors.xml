@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="SubTitle">#888888</color>
+    <color name="hintText">#AAAAAA</color>
+    <color name="colorText">#222222</color>
+    <color name="Orange">#FF8A00</color>
+    <color name="success">#16A34A</color>
+    <color name="danger">#DC2626</color>
+    <color name="warning">#F59E0B</color>
+
+</resources>
