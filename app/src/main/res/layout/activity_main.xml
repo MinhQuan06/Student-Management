@@ -36,18 +36,38 @@
             android:textStyle="bold" />
 
         <androidx.cardview.widget.CardView
+            android:id="@+id/cardHeaderAvatar"
             android:layout_width="48dp"
             android:layout_height="48dp"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardBackgroundColor="#FFFFFF"
             app:cardCornerRadius="24dp"
-            app:cardElevation="0dp">
+            app:cardElevation="2dp">
 
-            <ImageButton
-                android:id="@+id/btnAvatar"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@null"
-                android:scaleType="centerCrop"
-                android:src="@drawable/home"/>
+                android:layout_height="match_parent">
+
+                <TextView
+                    android:id="@+id/tvHeaderAvatarInitial"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="U"
+                    android:textColor="#EA580C"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btnAvatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:contentDescription="User avatar"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+            </FrameLayout>
 
         </androidx.cardview.widget.CardView>
 

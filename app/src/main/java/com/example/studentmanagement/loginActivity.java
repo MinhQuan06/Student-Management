@@ -1,9 +1,8 @@
 package com.example.studentmanagement;
 
-import static android.content.Context.MODE_PRIVATE;
-
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -20,8 +19,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.studentmanagement.model.LoginHistory;
+import com.example.studentmanagement.util.SessionManager;
+import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class loginActivity extends AppCompatActivity {
@@ -47,7 +50,6 @@ public class loginActivity extends AppCompatActivity {
         checkBox = findViewById(R.id.cbRemember);
         loginFailed = findViewById(R.id.loginFailed);
 
-        // Đọc thông tin đã lưu từ lần đăng nhập trước
         SharedPreferences prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE);
         boolean isRemembered = prefs.getBoolean("REMEMBER_ME", false);
 
@@ -61,6 +63,7 @@ public class loginActivity extends AppCompatActivity {
         }
 
         button.setOnClickListener(v -> {
+            loginFailed.setVisibility(View.GONE);
             String email = edtEmail.getText().toString().trim();
             String password = edtPassword.getText().toString().trim();
 
@@ -79,6 +82,7 @@ public class loginActivity extends AppCompatActivity {
     }
 
     private void login(String email, String password) {
+        button.setEnabled(false);
         FirebaseAuth auth = FirebaseAuth.getInstance();
         auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
@@ -86,13 +90,13 @@ public class loginActivity extends AppCompatActivity {
                     if (user != null) {
                         String uid = user.getUid();
 
-                        // Kiểm tra thông tin user trên Firestore (đồng bộ với LauncherActivity)
-                        FirebaseFirestore.getInstance()
-                                .collection("user") //  Firebase Console tên collection là "user"
+                        FirebaseFirestore db = FirebaseFirestore.getInstance();
+                        db.collection("user")
                                 .document(uid)
                                 .get()
                                 .addOnSuccessListener(document -> {
                                     if (!document.exists()) {
+                                        button.setEnabled(true);
                                         Toast.makeText(this, "User profile not found in database!", Toast.LENGTH_SHORT).show();
                                         auth.signOut();
                                         return;
@@ -100,13 +104,14 @@ public class loginActivity extends AppCompatActivity {
 
                                     String status = document.getString("status");
                                     if ("Locked".equalsIgnoreCase(status)) {
+                                        button.setEnabled(true);
                                         Toast.makeText(this, "Your account is locked!", Toast.LENGTH_SHORT).show();
                                         auth.signOut();
                                         return;
                                     }
 
-                                    // 1. Lưu SharedPreferences TRƯỚC khi chuyển Activity
-                                    String role = document.getString("role");
+                                    String role = SessionManager.normalizeRole(document.getString("role"));
+                                    SessionManager.saveUserRole(this, role);
 
                                     boolean isChecked = checkBox.isChecked();
                                     SharedPreferences prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE);
@@ -116,16 +121,16 @@ public class loginActivity extends AppCompatActivity {
                                         editor.putBoolean("REMEMBER_ME", true);
                                         editor.putString("SAVED_EMAIL", email);
                                         editor.putString("SAVED_PASSWORD", password);
-                                        editor.putBoolean("KEEP_SIGNED_IN", true); // Nếu bạn vẫn giữ auto-login ở LauncherActivity
+                                        editor.putBoolean("KEEP_SIGNED_IN", true);
                                     } else {
-                                        // Nếu người dùng bỏ tick -> Xóa thông tin đã lưu
                                         editor.putBoolean("REMEMBER_ME", false);
                                         editor.remove("SAVED_EMAIL");
                                         editor.remove("SAVED_PASSWORD");
                                         editor.putBoolean("KEEP_SIGNED_IN", false);
                                     }
+                                    editor.commit();
 
-                                    editor.commit(); // Dùng commit() để đảm bảo ghi xong trước khi chuyển Activity
+                                    recordLoginHistory(db, uid);
 
                                     Intent intent = new Intent(loginActivity.this, MainActivity.class);
                                     intent.putExtra("USER_ROLE", role);
@@ -134,14 +139,28 @@ public class loginActivity extends AppCompatActivity {
                                     finish();
                                 })
                                 .addOnFailureListener(e -> {
+                                    button.setEnabled(true);
                                     Toast.makeText(this, "Database error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                                     auth.signOut();
                                 });
+                    } else {
+                        button.setEnabled(true);
                     }
                 })
                 .addOnFailureListener(e -> {
+                    button.setEnabled(true);
                     loginFailed.setVisibility(View.VISIBLE);
                     Log.e("FIREBASE", "Error login", e);
                 });
+    }
+
+    private void recordLoginHistory(FirebaseFirestore db, String uid) {
+        DocumentReference historyRef = db.collection("user")
+                .document(uid)
+                .collection("login_history")
+                .document();
+        String deviceInfo = Build.MANUFACTURER + " " + Build.MODEL + " (Android " + Build.VERSION.RELEASE + ")";
+        LoginHistory history = new LoginHistory(historyRef.getId(), uid, Timestamp.now(), deviceInfo);
+        historyRef.set(history);
     }
 }
